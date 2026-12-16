@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.teqgastos.data.AppDatabase
 import com.example.teqgastos.domain.Usuario
+import com.example.teqgastos.network.RetrofitClient
 import com.example.teqgastos.ui.theme.FondoLimpio
 import com.example.teqgastos.ui.theme.VerdePrincipal
 import kotlinx.coroutines.launch
@@ -29,7 +30,21 @@ fun LoginScreen(
     var esRegistro by remember { mutableStateOf(false) }
     var nombre by remember { mutableStateOf("") }
     var rolSeleccionado by remember { mutableStateOf("TECNICO") }
+    var desplegarRoles by remember { mutableStateOf(false) }
+    var listaRoles by remember { mutableStateOf(listOf("TECNICO", "JEFATURA", "FINANZAS", "ADMINISTRADOR")) }
     var mensajeError by remember { mutableStateOf("") }
+
+    // Carga dinámica de los 4 roles desde Spring Boot
+    LaunchedEffect(Unit) {
+        try {
+            val rolesRemotos = RetrofitClient.backendApi.obtenerRoles()
+            if (rolesRemotos.isNotEmpty()) {
+                listaRoles = rolesRemotos
+            }
+        } catch (_: Exception) {
+            // Mantiene los 4 roles por defecto si no hay red
+        }
+    }
 
     Scaffold(containerColor = FondoLimpio) { paddingValues ->
         Column(
@@ -78,21 +93,33 @@ fun LoginScreen(
                             shape = RoundedCornerShape(12.dp)
                         )
 
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ExposedDropdownMenuBox(
+                            expanded = desplegarRoles,
+                            onExpandedChange = { desplegarRoles = !desplegarRoles }
                         ) {
-                            Text("Perfil:", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            FilterChip(
-                                selected = rolSeleccionado == "TECNICO",
-                                onClick = { rolSeleccionado = "TECNICO" },
-                                label = { Text("Técnico") }
+                            OutlinedTextField(
+                                value = rolSeleccionado,
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text("Perfil / Rol del Sistema") },
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = desplegarRoles) },
+                                modifier = Modifier.menuAnchor().fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp)
                             )
-                            FilterChip(
-                                selected = rolSeleccionado == "JEFATURA",
-                                onClick = { rolSeleccionado = "JEFATURA" },
-                                label = { Text("Jefatura") }
-                            )
+                            ExposedDropdownMenu(
+                                expanded = desplegarRoles,
+                                onDismissRequest = { desplegarRoles = false }
+                            ) {
+                                listaRoles.forEach { rol ->
+                                    DropdownMenuItem(
+                                        text = { Text(rol) },
+                                        onClick = {
+                                            rolSeleccionado = rol
+                                            desplegarRoles = false
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
 
@@ -138,12 +165,34 @@ fun LoginScreen(
                                         password = password,
                                         rol = rolSeleccionado
                                     )
+                                    try {
+                                        val resp = RetrofitClient.backendApi.registrarUsuario(nuevoUsuario)
+                                        if (resp.isSuccessful && resp.body() != null) {
+                                            val creado = resp.body()!!
+                                            dao.registrarUsuario(creado)
+                                            onLoginExitoso(creado)
+                                            return@launch
+                                        }
+                                    } catch (_: Exception) { }
+
                                     dao.registrarUsuario(nuevoUsuario)
                                     val usuarioInsertado = dao.login(correo, password)
                                     if (usuarioInsertado != null) {
                                         onLoginExitoso(usuarioInsertado)
                                     }
                                 } else {
+                                    try {
+                                        val resp = RetrofitClient.backendApi.login(
+                                            mapOf("correo" to correo, "password" to password)
+                                        )
+                                        if (resp.isSuccessful && resp.body() != null) {
+                                            val autenticado = resp.body()!!
+                                            dao.registrarUsuario(autenticado)
+                                            onLoginExitoso(autenticado)
+                                            return@launch
+                                        }
+                                    } catch (_: Exception) { }
+
                                     val usuarioExistente = dao.login(correo, password)
                                     if (usuarioExistente != null) {
                                         onLoginExitoso(usuarioExistente)

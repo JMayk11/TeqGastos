@@ -1,57 +1,47 @@
-# TeqGastos - Sistema de Rendición y Control de Gastos para Terreno
+# TeqGastos — Sistema Móvil de Rendición de Gastos Operativos (TEQMED)
 
-TeqGastos es una solución móvil nativa desarrollada en Kotlin para Android, diseñada para optimizar y auditar la rendición de fondos operativos en terreno. La plataforma permite a los usuarios registrar comprobantes con validación de datos y facilita a la jefatura la revisión, aprobación o rechazar de solicitudes en tiempo real mediante persistencia local síncrona y reactiva.
+**Integrantes del Equipo:**
+- Jhon Alfaro Flores
+- Esteban Fernández Huerta
 
----
+## Descripción y Funcionalidades
+Aplicación móvil nativa desarrollada en Kotlin y Jetpack Compose bajo arquitectura **MVVM**, con almacenamiento local (**Room**) y sincronización en tiempo real mediante **Retrofit** hacia microservicios en **Spring Boot**.
+- **Gestión de Roles (4 perfiles):** `TECNICO`, `JEFATURA`, `FINANZAS`, `ADMINISTRADOR` obtenidos dinámicamente desde el backend.
+- **Catálogos Dinámicos y Validación de Topes:** Categorías de gasto, topes máximos y centros de costo cargados desde la API.
+- **Recursos Nativos:** Captura fotográfica de comprobantes (`FileProvider`) y registro de ubicación GPS (`ACCESS_FINE_LOCATION`).
+- **Consumo de API Externa:** Consulta del valor actualizado de la **UF del día** desde `https://mindicador.cl/api`.
+- **Pruebas Unitarias:** 5 pruebas automatizadas con JUnit 4 en `ExampleUnitTest.kt`.
 
-## Funcionalidades Principales
+## Endpoints Utilizados
+### Microservicios Propios (Spring Boot — `http://localhost:8080/api/`)
+- `GET /api/catalogos/categorias` — Obtiene categorías de gasto y topes máximos.
+- `GET /api/catalogos/centros-costo` — Obtiene centros de costo operativos.
+- `GET /api/catalogos/roles` — Obtiene los 4 roles del sistema.
+- `POST /api/usuarios/login` — Autenticación de usuarios.
+- `POST /api/usuarios/registro` — Registro de nuevos usuarios.
+- `GET /api/gastos` — Lista todas las rendiciones registradas.
+- `POST /api/gastos` — Registra y persiste una nueva rendición de gastos.
+- `PUT /api/gastos/{id}/estado` — Aprueba o rechaza una rendición (`Aprobado` / `Rechazado`).
 
-- Autenticación y Control de Acceso por Roles: Flujo de acceso diferenciado para perfil Técnico (solicitante) y Jefatura (aprobador).
-- Registro Integral de Rendiciones: Captura de comprobantes con selección de categoría, centro de costos, monto, descripción y geolocalización GPS.
-- Trazabilidad y Autoría de Gastos: Vinculación automática e inmutable del nombre del usuario autenticado a la entidad del gasto generado para rendición de cuentas.
-- Módulo de Aprobaciones: Interfaz exclusiva para jefatura que permite revisar las rendiciones pendientes y actualizar su estado a Aprobado o Rechazado en tiempo real.
-- Sistema de Accesibilidad y Tema Dinámico: Soporte nativo para modo claro y modo oscuro (Dark Mode) mediante Material3 ColorScheme, junto con ajuste de escala del tamaño de fuente.
-- Persistencia Local y Control de Esquema: Almacenamiento local mediante Room Database (Versión 2) estructurado con fallbackToDestructiveMigration para mantener la integridad de los datos durante la evolución del esquema.
+### API Externa Pública
+- `GET https://mindicador.cl/api` — Obtiene el valor de la UF del día.
 
----
+## APK Firmado y Firma Digital (`.jks`)
+- **Ubicación del APK firmado:** `release/app-release.apk` (compilado desde `app/release/app-release.apk`).
+- **Ubicación del Keystore:** `teqgastos-key.jks` (raíz del repositorio).
+- **Alias / Contraseña:** `teqgastos` / `teqmed123`
 
-## Tecnologías y Librerías Utilizadas
+## Instrucciones de Ejecución
+1. **Levantar el Backend (Spring Boot):**
+   ```bash
+   cd backend
+   .\mvnw.cmd spring-boot:run
+El servidor quedará activo en http://localhost:8080.
 
-- Lenguaje: Kotlin 1.9+
-- Interfaz de Usuario: Jetpack Compose con Material Design 3
-- Navegación: Jetpack Navigation Compose
-- Arquitectura: MVVM (Model-View-ViewModel) + Clean Architecture
-- Concurrencia: Kotlin Coroutines y StateFlow / SharedFlow
-- Persistencia de Datos: Room Database (DAO, Entities)
-- Inyección / Factores: ViewModelProvider.Factory customizado
+Ejecutar la App Móvil:
 
----
+Abrir la carpeta raíz TeqGastos en Android Studio.
 
-## Estructura del Proyecto
+Ejecutar el módulo app en un emulador Android (API 24+, conectado automáticamente a http://10.0.2.2:8080/api/).
 
-```text
-com.example.teqgastos/
-├── data/
-│   ├── AppDatabase.kt          # Instancia singleton de la base de datos Room (v2)
-│   ├── GastoDao.kt             # Consultas y operaciones CRUD de la entidad Gasto
-│   └── UsuarioDao.kt           # Consultas de autenticación y datos de usuario
-├── domain/
-│   ├── Gasto.kt                # Entidad de gasto (incluye el campo usuario)
-│   └── Usuario.kt              # Entidad de usuario y roles
-├── ui/
-│   ├── components/             # Componentes reutilizables (BottomNavigationBar, etc.)
-│   ├── screens/                # Pantallas (LoginScreen, HomeScreen, AprobacionesScreen, NuevoGastoScreen, etc.)
-│   ├── theme/                  # Tema, colores dinámicos (Light/Dark) y tipografía
-│   └── viewmodel/              # GastoViewModel y lógica de estado
-└── MainActivity.kt             # Punto de entrada y gestión del NavHost de la aplicación
-
-Requisitos e Instalación
-Clonar el repositorio:
-
-Bash
-git clone [https://github.com/JMayk11/TeqGastos.git](https://github.com/JMayk11/TeqGastos.git)
-Abrir el proyecto en Android Studio (Ladybug, Koala o superior).
-
-Sincronizar las dependencias mediante Gradle.
-
-Ejecutar la aplicación en un emulador o dispositivo físico con Android 8.0 (API Nivel 26) o superior.
+Credenciales de prueba: tecnico@teqmed.cl / 12345678 o jefatura@teqmed.cl / 12345678.

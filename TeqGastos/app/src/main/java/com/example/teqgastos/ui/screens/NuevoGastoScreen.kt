@@ -27,6 +27,7 @@ import com.example.teqgastos.ui.theme.TarjetaEstadoSync
 import com.example.teqgastos.ui.theme.TextoSecundario
 import com.example.teqgastos.ui.theme.VerdePrincipal
 import com.example.teqgastos.ui.viewmodel.GastoViewModel
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,20 +73,35 @@ fun NuevoGastoScreen(
         }
     }
 
-    var categoriaSeleccionada by remember { mutableStateOf("Combustible") }
-    var desplegarCategorias by remember { mutableStateOf(false) }
-    val listaCategorias = listOf("Combustible", "Peajes", "Alimentación", "Alojamiento", "Insumos")
+    val categoriasRemotas by viewModel.categorias.collectAsState()
+    val centrosCostoRemotos by viewModel.centrosCosto.collectAsState()
+    val valorUf by viewModel.valorUf.collectAsState()
 
-    val topeCategoria = when (categoriaSeleccionada) {
-        "Combustible" -> "$50.000 max / rendición"
-        "Peajes" -> "$15.000 max / rendición"
-        "Alimentación" -> "$25.000 max / día"
-        "Alojamiento" -> "$80.000 max / noche"
-        else -> "$100.000 max autorizable"
+    val listaCategorias = if (categoriasRemotas.isNotEmpty()) {
+        categoriasRemotas.map { it.nombre }
+    } else {
+        listOf("Combustible", "Peajes", "Alimentación", "Alojamiento", "Insumos")
     }
 
+    val listaCC = if (centrosCostoRemotos.isNotEmpty()) {
+        centrosCostoRemotos.map { it.etiqueta }
+    } else {
+        listOf("CC-1001 · Gran Concepción", "CC-1002 · Macrozona Sur", "CC-1003 · Urgencias TEQMED")
+    }
+
+    var categoriaSeleccionada by remember { mutableStateOf("Combustible") }
+    var desplegarCategorias by remember { mutableStateOf(false) }
+
+    val topeCategoria = categoriasRemotas.find { it.nombre == categoriaSeleccionada }?.descripcionTope
+        ?: when (categoriaSeleccionada) {
+            "Combustible" -> "$50.000 max / rendición"
+            "Peajes" -> "$15.000 max / rendición"
+            "Alimentación" -> "$25.000 max / día"
+            "Alojamiento" -> "$80.000 max / noche"
+            else -> "$100.000 max autorizable"
+        }
+
     var desplegarCC by remember { mutableStateOf(false) }
-    val listaCC = listOf("CC-1001 · Gran Concepción", "CC-1002 · Macrozona Sur", "CC-1003 · Urgencias TEQMED")
 
     val mensajeError by viewModel.mensajeError.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -133,6 +149,14 @@ fun NuevoGastoScreen(
                     Column {
                         Text("Ubicación de registro (GPS)", fontSize = 11.sp, color = TextoSecundario)
                         Text(ubicacionGps, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        valorUf?.let { uf ->
+                            Text(
+                                "UF del día (mindicador.cl): $${String.format(Locale.getDefault(), "%.2f", uf)}",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = VerdePrincipal
+                            )
+                        }
                     }
                 }
             }
